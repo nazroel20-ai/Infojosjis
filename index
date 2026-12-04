@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katalog Rekomendasi Pilihan</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #16a34a;
+      --primary-dark: #15803d;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --heart: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding-bottom: 60px; }
+
+    /* Floating Curved Header */
+    .floating-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 0 24px 24px;
+      padding: 14px 16px 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      transition: all 0.3s ease;
+    }
+
+    @media (min-width: 769px) {
+      .floating-header {
+        top: 18px;
+        left: 20px;
+        width: 440px;
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 18px 20px 14px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+      }
+    }
+
+    .container { max-width: 1140px; margin: 0 auto; }
+
+    /* Spacer agar konten tidak tertutup floating header di HP */
+    .main-content {
+      padding-top: 155px;
+    }
+
+    @media (min-width: 769px) {
+      .main-content {
+        padding-top: 24px;
+      }
+      .desktop-header-offset {
+        padding-left: 460px;
+        min-height: 175px;
+        display: flex;
+        align-items: flex-end;
+      }
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .header-top h1 { font-size: 1.15rem; color: var(--primary); font-weight: 700; }
+
+    .btn-wishlist-toggle {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.2s;
+    }
+
+    .btn-wishlist-toggle.active {
+      background: #fef2f2;
+      border-color: var(--heart);
+      color: var(--heart);
+    }
+
+    /* Search Box */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      padding: 9px 14px 9px 36px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-size: 0.85rem;
+      outline: none;
+      background: #f1f5f9;
+      transition: 0.2s;
+    }
+
+    .search-wrap input:focus {
+      background: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Shopee-Style Sort & Filter Bar */
+    .shopee-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid #f1f5f9;
+      padding-top: 8px;
+      gap: 4px;
+    }
+
+    .sort-tab {
+      flex: 1;
+      background: none;
+      border: none;
+      padding: 6px 4px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: color 0.2s;
+      white-space: nowrap;
+    }
+
+    .sort-tab.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .sort-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 15%;
+      width: 70%;
+      height: 2.5px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+
+    .bar-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+    }
+
+    .btn-filter-drawer {
+      background: none;
+      border: none;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+    }
+
+    .btn-filter-drawer.has-filter {
+      color: var(--primary);
+    }
+
+    .filter-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--primary);
+      border-radius: 50%;
+      display: none;
+    }
+
+    .btn-filter-drawer.has-filter .filter-dot {
+      display: inline-block;
+    }
+
+    /* Shopee Slide-Over Filter Drawer */
+    .drawer-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 200;
+      backdrop-filter: blur(2px);
+    }
+
+    .drawer-overlay.open { display: block; }
+
+    .filter-drawer {
+      position: fixed;
+      top: 0;
+      right: -320px;
+      width: 290px;
+      max-width: 82vw;
+      height: 100%;
+      background: #fff;
+      z-index: 201;
+      box-shadow: -8px 0 25px rgba(0,0,0,0.12);
+      transition: right 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .filter-drawer.open { right: 0; }
+
+    .drawer-header {
+      padding: 16px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .drawer-body {
+      padding: 18px;
+      flex-grow: 1;
+      overflow-y: auto;
+    }
+
+    .drawer-section-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .category-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cat-chip {
+      padding: 8px 14px;
+      background: #f1f5f9;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cat-chip.active {
+      background: #dcfce7;
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    .cat-chip.active::before {
+      content: '✓';
+      font-weight: 700;
+    }
+
+    .drawer-footer {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-drawer-reset {
+      padding: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-drawer-apply {
+      padding: 10px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Info Hasil */
+    .result-info {
+      padding: 8px 20px 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .header-top h1 { font-size: 1.25rem; color: var(--primary); font-weight: 700; }
+
+    .btn-wishlist-toggle {
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .btn-wishlist-toggle.active {
+      background: #fef2f2;
+      border-color: var(--heart);
+      color: var(--heart);
+    }
+
+    /* Filter Bar */
+    .controls {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      background: #fff;
+    }
+
+    input:focus, select:focus { border-color: var(--primary); }
+
+    /* Info Hasil */
+    .result-info {
+      padding: 16px 20px 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Grid Produk */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 20px;
+      padding: 16px 20px 0;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.06);
+    }
+
+    /* Carousel Multi-Foto */
+    .card-img-wrap {
+      position: relative;
+      width: 100%;
+      padding-top: 100%;
+      background: #f1f5f9;
+      overflow: hidden;
+    }
+
+    .carousel-track {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none; /* Firefox */
+    }
+
+    .carousel-track::-webkit-scrollbar { display: none; } /* Chrome/Safari */
+
+    .carousel-track img {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      scroll-snap-align: start;
+      cursor: zoom-in;
+    }
+
+    .carousel-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(15, 23, 42, 0.55);
+      color: #fff;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      z-index: 5;
+      transition: background 0.2s;
+    }
+
+    .carousel-btn:hover { background: rgba(15, 23, 42, 0.85); }
+    .carousel-btn.prev { left: 8px; }
+    .carousel-btn.next { right: 8px; }
+
+    .carousel-dots {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 5px;
+      z-index: 5;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 4px 8px;
+      border-radius: 12px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.5);
+      transition: 0.2s;
+    }
+
+    .dot.active {
+      background: #ffffff;
+      transform: scale(1.25);
+    }
+
+    /* Badges & Bookmark */
+    .badge-group {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .badge-id {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      width: fit-content;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+
+    .badge-category {
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 0.68rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+      width: fit-content;
+    }
+
+    .btn-bookmark {
+      position: absolute;
+      top: 10px; right: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      border: none;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+      z-index: 5;
+      transition: transform 0.15s;
+    }
+
+    .btn-bookmark:active { transform: scale(0.9); }
+
+    /* Card Content */
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      flex-grow: 1;
+    }
+
+    .card-price {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .btn-buy {
+      display: block;
+      text-align: center;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+
+    .btn-buy:hover { background: var(--primary-dark); }
+
+    /* Pagination / Load More */
+    .load-more-wrap {
+      text-align: center;
+      margin-top: 32px;
+      padding: 0 20px;
+    }
+
+    .btn-load-more {
+      background: #fff;
+      border: 1.5px solid var(--primary);
+      color: var(--primary);
+      padding: 11px 28px;
+      border-radius: 25px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-load-more:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Lightbox Modal untuk Perbesar Foto */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.9);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: 95%;
+      max-height: 85vh;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 20px;
+      right: 25px;
+      color: #fff;
+      font-size: 2rem;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .status-msg {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 640px) {
+      .controls { grid-template-columns: 1fr; }
+      .product-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px 12px 0; }
+      .card-body { padding: 10px; }
+      .card-title { font-size: 0.85rem; }
+      .card-price { font-size: 0.95rem; }
+      .carousel-btn { width: 24px; height: 24px; font-size: 0.75rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Floating Curved Header -->
+<header class="floating-header">
+  <div class="header-top">
+    <h1>Etalase Pilihan</h1>
+    <button id="wishlistToggle" class="btn-wishlist-toggle" onclick="toggleWishlistFilter()">
+      <span>❤️ Ditandai</span>
+      <strong id="wishlistCount">(0)</strong>
+    </button>
+  </div>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Cari nomor (#001) atau nama barang..." oninput="resetAndFilter()">
+  </div>
+
+  <!-- Shopee Style Bar -->
+  <div class="shopee-bar">
+    <button class="sort-tab active" data-sort="default" onclick="setSort('default')">Terbaru</button>
+    <div class="bar-divider"></div>
+    <button class="sort-tab" data-sort="id-asc" onclick="setSort('id-asc')">Nomor</button>
+    <div class="bar-divider"></div>
+    <button class="sort-tab" id="priceSortTab" data-sort="price" onclick="togglePriceSort()">
+      <span>Harga</span>
+      <span id="priceArrow">↕</span>
+    </button>
+    <div class="bar-divider"></div>
+    <button class="btn-filter-drawer" id="drawerOpenBtn" onclick="openDrawer()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+      <span>Filter</span>
+      <span class="filter-dot"></span>
+    </button>
+  </div>
+</header>
+
+<!-- Drawer Filter Kategori Ala Shopee -->
+<div id="drawerOverlay" class="drawer-overlay" onclick="closeDrawer()"></div>
+<aside id="filterDrawer" class="filter-drawer">
+  <div class="drawer-header">
+    <span>Filter Pencarian</span>
+    <button onclick="closeDrawer()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-section-title">Kategori Produk (Bisa pilih lebih dari 1)</div>
+    <div id="categoryChips" class="category-chips">
+      <button class="cat-chip active" data-cat="all" onclick="toggleCategory('all')">Semua Kategori</button>
+    </div>
+  </div>
+  <div class="drawer-footer">
+    <button class="btn-drawer-reset" onclick="resetCategory()">Atur Ulang</button>
+    <button class="btn-drawer-apply" onclick="closeDrawer()">Pakai</button>
+  </div>
+</aside>
+
+<main class="container main-content">
+  <div class="desktop-header-offset">
+    <div class="result-info">
+      <span id="productCounter">Memuat produk...</span>
+      <span id="activeCategoryBadge" style="font-weight:600;color:var(--primary);"></span>
+    </div>
+  </div>
+  <div id="productGrid" class="product-grid">
+    <div class="status-msg">Mengambil data katalog...</div>
+  </div>
+  <div id="loadMoreWrap" class="load-more-wrap" style="display: none;">
+    <button class="btn-load-more" onclick="loadMore()">Muat Lebih Banyak</button>
+  </div>
+</main>
+
+<!-- Lightbox Preview Gambar -->
+<div id="lightbox" class="lightbox" onclick="closeLightbox(event)">
+  <button class="lightbox-close" onclick="closeLightbox(event)">&times;</button>
+  <img id="lightboxImg" src="" alt="Preview Produk">
+</div>
+
+<script>
+  // GANTI DENGAN URL WEB APP APPS SCRIPT ANDA
+  const API_URL = "https://script.google.com/macros/s/AKfycbz-hp3-D2hqyMj-7uacxO72gPSwl_oMZWhoI71H_nssIqjqcTT3nqtJwUoM4JafIKwViA/exec";
+
+  // Pengaturan Pagination
+  const ITEMS_PER_PAGE = 12;
+  let visibleCount = ITEMS_PER_PAGE;
+
+  let allProducts = [];
+  let currentFiltered = [];
+  let savedIds = JSON.parse(localStorage.getItem('affiliate_bookmarks')) || [];
+  let showOnlySaved = false;
+  let currentSort = 'default';
+  let selectedCategories = []; // Array kosong berarti "Semua Kategori"
+
+  const formatRupiah = (angka) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0
+    }).format(angka);
+  };
+
+  // Ambil data dari Apps Script
+  async function fetchProducts() {
+    try {
+      const response = await fetch(API_URL);
+      const data = await response.json();
+      
+      allProducts = data.map((item, idx) => {
+        const autoNumber = String(idx + 1).padStart(3, '0');
+        return {
+          ...item,
+          displayId: item.ID ? String(item.ID).trim() : autoNumber
+        };
+      }).reverse();
+
+      populateCategories();
+      updateWishlistCount();
+      applyFilters();
+    } catch (error) {
+      document.getElementById('productGrid').innerHTML = 
+        `<div class="status-msg">Gagal memuat data. Pastikan URL API benar dan akses deployment diatur ke "Anyone".</div>`;
+      console.error(error);
+    }
+  }
+
+  function populateCategories() {
+    const container = document.getElementById('categoryChips');
+    const categories = [...new Set(allProducts.map(p => p.Kategori).filter(Boolean))];
+    categories.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = 'cat-chip';
+      btn.dataset.cat = cat;
+      btn.textContent = cat;
+      btn.onclick = () => toggleCategory(cat);
+      container.appendChild(btn);
+    });
+  }
+
+  // Kontrol Drawer Filter Shopee (Multi-Kategori)
+  function openDrawer() {
+    document.getElementById('drawerOverlay').classList.add('open');
+    document.getElementById('filterDrawer').classList.add('open');
+  }
+
+  function closeDrawer() {
+    document.getElementById('drawerOverlay').classList.remove('open');
+    document.getElementById('filterDrawer').classList.remove('open');
+  }
+
+  function toggleCategory(cat) {
+    if (cat === 'all') {
+      selectedCategories = [];
+    } else {
+      if (selectedCategories.includes(cat)) {
+        selectedCategories = selectedCategories.filter(item => item !== cat);
+      } else {
+        selectedCategories.push(cat);
+      }
+    }
+
+    updateCategoryUI();
+    resetAndFilter();
+  }
+
+  function updateCategoryUI() {
+    document.querySelectorAll('.cat-chip').forEach(chip => {
+      const chipCat = chip.dataset.cat;
+      if (chipCat === 'all') {
+        chip.classList.toggle('active', selectedCategories.length === 0);
+      } else {
+        chip.classList.toggle('active', selectedCategories.includes(chipCat));
+      }
+    });
+
+    const filterBtn = document.getElementById('drawerOpenBtn');
+    const badge = document.getElementById('activeCategoryBadge');
+
+    if (selectedCategories.length > 0) {
+      filterBtn.classList.add('has-filter');
+      badge.textContent = selectedCategories.length <= 2 
+        ? `Kategori: ${selectedCategories.join(', ')}` 
+        : `${selectedCategories.length} Kategori dipilih`;
+    } else {
+      filterBtn.classList.remove('has-filter');
+      badge.textContent = '';
+    }
+  }
+
+  function resetCategory() {
+    selectedCategories = [];
+    updateCategoryUI();
+    resetAndFilter();
+    closeDrawer();
+  }
+
+  // Kontrol Tab Urutan Ala Shopee
+  function setSort(sortType) {
+    currentSort = sortType;
+    document.querySelectorAll('.sort-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.sort === sortType);
+    });
+    document.getElementById('priceArrow').textContent = '↕';
+    resetAndFilter();
+  }
+
+  function togglePriceSort() {
+    if (currentSort === 'price-asc') {
+      currentSort = 'price-desc';
+      document.getElementById('priceArrow').textContent = '↓';
+    } else {
+      currentSort = 'price-asc';
+      document.getElementById('priceArrow').textContent = '↑';
+    }
+    document.querySelectorAll('.sort-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.sort === 'price');
+    });
+    resetAndFilter();
+  }
+
+  function toggleBookmark(id) {
+    const strId = String(id);
+    if (savedIds.includes(strId)) {
+      savedIds = savedIds.filter(item => item !== strId);
+    } else {
+      savedIds.push(strId);
+    }
+    localStorage.setItem('affiliate_bookmarks', JSON.stringify(savedIds));
+    updateWishlistCount();
+    renderProducts();
+  }
+
+  function updateWishlistCount() {
+    document.getElementById('wishlistCount').textContent = `(${savedIds.length})`;
+  }
+
+  function toggleWishlistFilter() {
+    showOnlySaved = !showOnlySaved;
+    const btn = document.getElementById('wishlistToggle');
+    btn.classList.toggle('active', showOnlySaved);
+    resetAndFilter();
+  }
+
+  function resetAndFilter() {
+    visibleCount = ITEMS_PER_PAGE;
+    applyFilters();
+  }
+
+  function loadMore() {
+    visibleCount += ITEMS_PER_PAGE;
+    renderProducts();
+  }
+
+  function applyFilters() {
+    const keyword = document.getElementById('searchInput').value.toLowerCase().replace('#', '');
+
+    currentFiltered = allProducts.filter(item => {
+      const matchSearch = 
+        String(item.displayId).toLowerCase().includes(keyword) ||
+        String(item.Nama).toLowerCase().includes(keyword) || 
+        String(item.Deskripsi).toLowerCase().includes(keyword);
+      const matchCat = selectedCategories.length === 0 || selectedCategories.includes(item.Kategori);
+      const matchSaved = !showOnlySaved || savedIds.includes(String(item.displayId));
+      return matchSearch && matchCat && matchSaved;
+    });
+
+    if (currentSort === 'price-asc') {
+      currentFiltered.sort((a, b) => Number(a.Harga) - Number(b.Harga));
+    } else if (currentSort === 'price-desc') {
+      currentFiltered.sort((a, b) => Number(b.Harga) - Number(a.Harga));
+    } else if (currentSort === 'id-asc') {
+      currentFiltered.sort((a, b) => a.displayId.localeCompare(b.displayId, undefined, { numeric: true }));
+    }
+
+    renderProducts();
+  }
+
+  // Navigasi Carousel Multi-Foto
+  function slideCarousel(btn, direction) {
+    const wrap = btn.closest('.card-img-wrap');
+    const track = wrap.querySelector('.carousel-track');
+    const slideWidth = track.clientWidth;
+    track.scrollBy({ left: direction * slideWidth, behavior: 'smooth' });
+  }
+
+  function updateDots(track) {
+    const wrap = track.closest('.card-img-wrap');
+    const dots = wrap.querySelectorAll('.dot');
+    if (!dots.length) return;
+    const index = Math.round(track.scrollLeft / track.clientWidth);
+    dots.forEach((dot, i) => dot.classList.toggle('active', i === index));
+  }
+
+  // Lightbox Zoom Gambar
+  function openLightbox(src) {
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightbox').classList.add('open');
+  }
+
+  function closeLightbox(e) {
+    if (e.target.id === 'lightbox' || e.target.classList.contains('lightbox-close')) {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+  }
+
+  function renderProducts() {
+    const grid = document.getElementById('productGrid');
+    const counter = document.getElementById('productCounter');
+    const loadMoreWrap = document.getElementById('loadMoreWrap');
+
+    if (currentFiltered.length === 0) {
+      grid.innerHTML = `<div class="status-msg">Tidak ada produk yang sesuai dengan filter Anda.</div>`;
+      counter.textContent = `Menampilkan 0 produk`;
+      loadMoreWrap.style.display = 'none';
+      return;
+    }
+
+    const itemsToShow = currentFiltered.slice(0, visibleCount);
+    counter.textContent = `Menampilkan ${itemsToShow.length} dari ${currentFiltered.length} produk`;
+
+    // Atur tombol Muat Lebih Banyak
+    if (visibleCount < currentFiltered.length) {
+      loadMoreWrap.style.display = 'block';
+    } else {
+      loadMoreWrap.style.display = 'none';
+    }
+
+    grid.innerHTML = itemsToShow.map(item => {
+      const isSaved = savedIds.includes(String(item.displayId));
+      
+      // Pisahkan link gambar berdasarkan tanda koma
+      const images = item.Gambar 
+        ? String(item.Gambar).split(',').map(url => url.trim()).filter(Boolean)
+        : ['https://via.placeholder.com/300?text=No+Image'];
+
+      const hasMultipleImages = images.length > 1;
+
+      const imagesHtml = images.map(imgUrl => `
+        <img src="${imgUrl}" alt="${item.Nama}" loading="lazy" onclick="openLightbox('${imgUrl}')">
+      `).join('');
+
+      const controlsHtml = hasMultipleImages ? `
+        <button class="carousel-btn prev" onclick="slideCarousel(this, -1)" aria-label="Foto sebelumnya">&#10094;</button>
+        <button class="carousel-btn next" onclick="slideCarousel(this, 1)" aria-label="Foto berikutnya">&#10095;</button>
+        <div class="carousel-dots">
+          ${images.map((_, i) => `<span class="dot ${i === 0 ? 'active' : ''}"></span>`).join('')}
+        </div>
+      ` : '';
+
+      return `
+        <div class="card">
+          <div class="card-img-wrap">
+            <div class="carousel-track" onscroll="updateDots(this)">
+              ${imagesHtml}
+            </div>
+            ${controlsHtml}
+            <div class="badge-group">
+              <span class="badge-id">#${item.displayId}</span>
+              <span class="badge-category">${item.Kategori || 'Umum'}</span>
+            </div>
+            <button class="btn-bookmark" onclick="toggleBookmark('${item.displayId}')" title="Tandai barang">
+              ${isSaved ? '❤️' : '🤍'}
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="card-title">${item.Nama}</div>
+            <div class="card-desc">${item.Deskripsi || ''}</div>
+            <div class="card-price">${formatRupiah(item.Harga || 0)}</div>
+            <a href="${item.Link_Affiliate}" target="_blank" rel="noopener noreferrer" class="btn-buy">
+              Cek Produk ↗
+            </a>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  fetchProducts();
+</script>
+</body>
+</html>
+```
+
+Pembaruan kode ini mencakup:
+1. **Multi-Foto & Lightbox:** Cukup pisahkan link gambar dengan koma (`,`) di Spreadsheet. Pengunjung bisa menggeser (*swipe* di HP atau klik panah di PC) serta mengetuk foto untuk memperbesarnya (*zoom*).
+2. **Nomor Urut Produk Otomatis (`#001`, `#002`):** Mengambil nilai dari kolom `ID` (atau otomatis menomori berdasarkan baris jika kosong). Pengunjung dapat langsung mengetik angka nomor di kotak pencarian.
+3. **Pagination ("Muat Lebih Banyak"):** Membatasi tampilan awal menjadi 12 produk agar loading tetap ringan meski daftar barang Anda sudah mencapai ratusan.

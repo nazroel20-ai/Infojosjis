@@ -731,6 +731,100 @@
       40%  { transform: scale(1.4); }
       100% { transform: scale(1); }
     }
+
+    /* ===== Kartu lebih ringkas (layar > 640px) ===== */
+    @media (min-width: 641px) {
+      .card { border-radius: 12px; }
+      .card-body { padding: 11px; }
+      .card-title { font-size: 0.85rem; margin-bottom: 4px; }
+      .card-desc { font-size: 0.74rem; margin-bottom: 8px; }
+      .card-price { font-size: 0.95rem; margin-bottom: 9px; }
+      .btn-buy { padding: 8px; font-size: 0.8rem; }
+      .carousel-btn { width: 24px; height: 24px; font-size: 0.7rem; }
+      .btn-bookmark { width: 32px; height: 32px; top: 8px; right: 8px; }
+      .btn-bookmark .heart-icon { width: 17px; height: 17px; }
+      .badge-group { top: 8px; left: 8px; }
+      .badge-id { font-size: 0.66rem; padding: 2px 7px; }
+      .badge-category { font-size: 0.62rem; padding: 2px 7px; }
+    }
+
+    /* ===== Masonry (kolom dihitung JS, urutan tetap terjaga) ===== */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 2), 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .masonry-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .masonry-col .card { width: 100%; }
+    .card-img-wrap { padding-top: 0; aspect-ratio: var(--ratio, 1); }
+    @media (max-width: 640px) {
+      .product-grid, .masonry-col { gap: 12px; }
+    }
+
+    /* ===== Lightbox: navigasi foto ===== */
+    .lightbox { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    .lightbox img { touch-action: pan-y; -webkit-user-drag: none; }
+    .lb-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.2s;
+      z-index: 2;
+    }
+    .lb-nav:hover { background: rgba(255, 255, 255, 0.3); }
+    .lb-prev { left: 24px; }
+    .lb-next { right: 24px; }
+    .lb-counter {
+      position: absolute;
+      bottom: 24px; left: 50%;
+      transform: translateX(-50%);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 4px 12px;
+      border-radius: 14px;
+    }
+    .lightbox.single .lb-nav, .lightbox.single .lb-counter { display: none; }
+    @media (max-width: 640px) {
+      .lb-nav { width: 36px; height: 36px; }
+      .lb-prev { left: 10px; }
+      .lb-next { right: 10px; }
+    }
+
+    /* ===== Deskripsi selengkapnya ===== */
+    .desc-toggle {
+      display: none;
+      align-self: flex-start;
+      background: none;
+      border: none;
+      padding: 0;
+      margin: -2px 0 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--primary);
+      cursor: pointer;
+    }
+    .desc-toggle:hover { text-decoration: underline; }
+    .card.has-more .desc-toggle { display: inline-block; }
+    .card.expanded .card-desc {
+      display: block;
+      -webkit-line-clamp: unset;
+      overflow: visible;
+      white-space: pre-line;
+      word-break: break-word;
+    }
   </style>
 </head>
 <body>
@@ -738,7 +832,7 @@
 <!-- Floating Curved Header -->
 <header class="floating-header">
   <div class="header-top">
-    <h1>Silahkan Memilih</h1>
+    <h1>Monggo Dipilih Bolo</h1>
     <button id="wishlistToggle" class="btn-wishlist-toggle" onclick="toggleWishlistFilter()">
       <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
       <span>Ditandai</span>
@@ -806,8 +900,11 @@
 
 <!-- Lightbox Preview Gambar -->
 <div id="lightbox" class="lightbox" onclick="closeLightbox(event)">
-  <button class="lightbox-close" onclick="closeLightbox(event)">&times;</button>
-  <img id="lightboxImg" src="" alt="Preview Produk">
+  <button class="lightbox-close" onclick="closeLightbox(event)" aria-label="Tutup">&times;</button>
+  <button class="lb-nav lb-prev" onclick="lightboxStep(-1)" aria-label="Foto sebelumnya">&#10094;</button>
+  <img id="lightboxImg" src="" alt="Preview Produk" draggable="false">
+  <button class="lb-nav lb-next" onclick="lightboxStep(1)" aria-label="Foto berikutnya">&#10095;</button>
+  <div id="lbCounter" class="lb-counter"></div>
 </div>
 
 <script>
@@ -816,6 +913,12 @@
 
   // Pengaturan Pagination
   const ITEMS_PER_PAGE = 12;
+
+  // Rasio foto kartu: 'auto' = ikut rasio foto pertama produk, 'square' = selalu persegi
+  const IMAGE_RATIO_MODE = 'auto';
+  const MIN_RATIO = 0.7;   // batas paling tinggi (lebar/tinggi)
+  const MAX_RATIO = 1.4;   // batas paling lebar
+  const ratioCache = {};
   let visibleCount = ITEMS_PER_PAGE;
 
   let allProducts = [];
@@ -1086,19 +1189,177 @@
     dots.forEach((dot, i) => dot.classList.toggle('active', i === index));
   }
 
-  // Lightbox Zoom Gambar
-  function openLightbox(src) {
-    document.getElementById('lightboxImg').src = src;
+  // Lightbox Zoom Gambar (bisa geser / panah / keyboard, berputar)
+  let lbImages = [], lbIndex = 0, lbTrack = null;
+
+  function openLightbox(imgEl) {
+    lbTrack = imgEl.closest('.carousel-track');
+    lbImages = Array.from(lbTrack.querySelectorAll('img')).map(i => i.src);
+    lbIndex = Array.from(lbTrack.querySelectorAll('img')).indexOf(imgEl);
+    renderLightbox();
     document.getElementById('lightbox').classList.add('open');
+  }
+
+  function renderLightbox() {
+    document.getElementById('lightboxImg').src = lbImages[lbIndex];
+    document.getElementById('lbCounter').textContent = `${lbIndex + 1} / ${lbImages.length}`;
+    document.getElementById('lightbox').classList.toggle('single', lbImages.length < 2);
+    // muat foto berikutnya lebih awal agar terasa instan
+    if (lbImages.length > 1) new Image().src = lbImages[(lbIndex + 1) % lbImages.length];
+  }
+
+  function lightboxStep(dir) {
+    const n = lbImages.length;
+    if (n < 2) return;
+    lbIndex = (lbIndex + dir + n) % n;
+    renderLightbox();
+  }
+
+  function closeLightboxNow() {
+    const box = document.getElementById('lightbox');
+    if (!box.classList.contains('open')) return;
+    box.classList.remove('open');
+    // samakan posisi carousel di kartu dengan foto terakhir yang dilihat
+    if (lbTrack) lbTrack.scrollTo({ left: lbIndex * lbTrack.clientWidth, behavior: 'auto' });
   }
 
   function closeLightbox(e) {
     if (e.target.id === 'lightbox' || e.target.classList.contains('lightbox-close')) {
-      document.getElementById('lightbox').classList.remove('open');
+      closeLightboxNow();
     }
   }
 
-  function renderProducts() {
+  document.addEventListener('keydown', e => {
+    if (!document.getElementById('lightbox').classList.contains('open')) return;
+    if (e.key === 'Escape') closeLightboxNow();
+    else if (e.key === 'ArrowRight') lightboxStep(1);
+    else if (e.key === 'ArrowLeft') lightboxStep(-1);
+  });
+
+  // Geser foto di lightbox (sentuh maupun mouse)
+  (function enableLightboxSwipe() {
+    const box = document.getElementById('lightbox');
+    const SWIPE_MIN = 50;
+    let startX = null;
+    box.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      startX = e.clientX;
+    });
+    box.addEventListener('pointerup', e => {
+      if (startX === null) return;
+      const dx = e.clientX - startX;
+      startX = null;
+      if (dx <= -SWIPE_MIN) lightboxStep(1);
+      else if (dx >= SWIPE_MIN) lightboxStep(-1);
+    });
+    box.addEventListener('pointercancel', () => { startX = null; });
+  })();
+
+  // Deskripsi lengkap: tombol muncul hanya jika teks terpotong
+  function markTruncated(card) {
+    const desc = card.querySelector('.card-desc');
+    if (!desc || card.classList.contains('expanded')) return;
+    card.classList.toggle('has-more', desc.scrollHeight > desc.clientHeight + 1);
+  }
+
+  function refreshTruncation() {
+    document.querySelectorAll('.card').forEach(markTruncated);
+  }
+
+  function toggleDesc(btn) {
+    const card = btn.closest('.card');
+    const open = card.classList.toggle('expanded');
+    btn.textContent = open ? 'Tutup' : 'Selengkapnya';
+    btn.setAttribute('aria-expanded', open);
+  }
+
+  function getImages(item) {
+    return item.Gambar
+      ? String(item.Gambar).split(',').map(url => url.trim()).filter(Boolean)
+      : ['https://via.placeholder.com/300?text=No+Image'];
+  }
+
+  function loadRatio(url) {
+    return new Promise(resolve => {
+      if (ratioCache[url]) return resolve(ratioCache[url]);
+      const img = new Image();
+      const timer = setTimeout(() => resolve(1), 4000);
+      img.onload = () => {
+        clearTimeout(timer);
+        ratioCache[url] = (img.naturalWidth / img.naturalHeight) || 1;
+        resolve(ratioCache[url]);
+      };
+      img.onerror = () => { clearTimeout(timer); resolve(1); };
+      img.src = url;
+    });
+  }
+
+  function getRatio(item) {
+    if (IMAGE_RATIO_MODE !== 'auto') return 1;
+    const r = ratioCache[getImages(item)[0]] || 1;
+    return Math.min(MAX_RATIO, Math.max(MIN_RATIO, r));
+  }
+
+  function getColumnCount(grid) {
+    const cs = getComputedStyle(grid);
+    const inner = grid.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const mobile = window.innerWidth <= 640;
+    const gap = mobile ? 12 : 14;
+    const minCol = mobile ? 150 : 175;
+    const cols = Math.floor((inner + gap) / (minCol + gap));
+    return Math.max(mobile ? 2 : 1, cols);
+  }
+
+  function buildCard(item) {
+    const isSaved = savedIds.includes(String(item.displayId));
+    const images = getImages(item);
+    const hasMultipleImages = images.length > 1;
+
+    const imagesHtml = images.map(imgUrl => `
+      <img src="${imgUrl}" alt="${item.Nama}" loading="lazy" onclick="openLightbox(this)">
+    `).join('');
+
+    const controlsHtml = hasMultipleImages ? `
+      <button class="carousel-btn prev" onclick="slideCarousel(this, -1)" aria-label="Foto sebelumnya">&#10094;</button>
+      <button class="carousel-btn next" onclick="slideCarousel(this, 1)" aria-label="Foto berikutnya">&#10095;</button>
+      <div class="carousel-dots">
+        ${images.map((_, i) => `<span class="dot ${i === 0 ? 'active' : ''}"></span>`).join('')}
+      </div>
+    ` : '';
+
+    const tpl = document.createElement('template');
+    tpl.innerHTML = `
+      <div class="card">
+        <div class="card-img-wrap" style="--ratio:${getRatio(item).toFixed(4)}">
+          <div class="carousel-track" onscroll="updateDots(this)">
+            ${imagesHtml}
+          </div>
+          ${controlsHtml}
+          <div class="badge-group">
+            <span class="badge-id">#${item.displayId}</span>
+            <span class="badge-category">${item.Kategori || 'Umum'}</span>
+          </div>
+          <button class="btn-bookmark ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${item.displayId}', this)" aria-label="Tandai barang" aria-pressed="${isSaved}">
+            ${HEART_SVG}
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="card-title">${item.Nama}</div>
+          <div class="card-desc">${item.Deskripsi || ''}</div>
+          <button class="desc-toggle" onclick="toggleDesc(this)" aria-expanded="false">Selengkapnya</button>
+          <div class="card-price">${formatRupiah(item.Harga || 0)}</div>
+          <a href="${item.Link_Affiliate}" target="_blank" rel="noopener noreferrer" class="btn-buy">
+            Cek Produk ↗
+          </a>
+        </div>
+      </div>`;
+    return tpl.content.firstElementChild;
+  }
+
+  let renderToken = 0;
+
+  async function renderProducts() {
+    const token = ++renderToken;
     const grid = document.getElementById('productGrid');
     const counter = document.getElementById('productCounter');
     const loadMoreWrap = document.getElementById('loadMoreWrap');
@@ -1112,63 +1373,46 @@
 
     const itemsToShow = currentFiltered.slice(0, visibleCount);
     counter.textContent = `Menampilkan ${itemsToShow.length} dari ${currentFiltered.length} produk`;
+    loadMoreWrap.style.display = visibleCount < currentFiltered.length ? 'block' : 'none';
 
-    // Atur tombol Muat Lebih Banyak
-    if (visibleCount < currentFiltered.length) {
-      loadMoreWrap.style.display = 'block';
-    } else {
-      loadMoreWrap.style.display = 'none';
+    // Ambil rasio foto dulu agar tinggi kartu sudah pasti sebelum disusun
+    if (IMAGE_RATIO_MODE === 'auto') {
+      await Promise.all(itemsToShow.map(item => loadRatio(getImages(item)[0])));
+      if (token !== renderToken) return; // ada render yang lebih baru
     }
 
-    grid.innerHTML = itemsToShow.map(item => {
-      const isSaved = savedIds.includes(String(item.displayId));
-      
-      // Pisahkan link gambar berdasarkan tanda koma
-      const images = item.Gambar 
-        ? String(item.Gambar).split(',').map(url => url.trim()).filter(Boolean)
-        : ['https://via.placeholder.com/300?text=No+Image'];
+    const cols = getColumnCount(grid);
+    grid.style.setProperty('--cols', cols);
+    grid.innerHTML = '';
+    const columns = Array.from({ length: cols }, () => {
+      const col = document.createElement('div');
+      col.className = 'masonry-col';
+      grid.appendChild(col);
+      return col;
+    });
 
-      const hasMultipleImages = images.length > 1;
-
-      const imagesHtml = images.map(imgUrl => `
-        <img src="${imgUrl}" alt="${item.Nama}" loading="lazy" onclick="openLightbox('${imgUrl}')">
-      `).join('');
-
-      const controlsHtml = hasMultipleImages ? `
-        <button class="carousel-btn prev" onclick="slideCarousel(this, -1)" aria-label="Foto sebelumnya">&#10094;</button>
-        <button class="carousel-btn next" onclick="slideCarousel(this, 1)" aria-label="Foto berikutnya">&#10095;</button>
-        <div class="carousel-dots">
-          ${images.map((_, i) => `<span class="dot ${i === 0 ? 'active' : ''}"></span>`).join('')}
-        </div>
-      ` : '';
-
-      return `
-        <div class="card">
-          <div class="card-img-wrap">
-            <div class="carousel-track" onscroll="updateDots(this)">
-              ${imagesHtml}
-            </div>
-            ${controlsHtml}
-            <div class="badge-group">
-              <span class="badge-id">#${item.displayId}</span>
-              <span class="badge-category">${item.Kategori || 'Umum'}</span>
-            </div>
-            <button class="btn-bookmark ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${item.displayId}', this)" aria-label="Tandai barang" aria-pressed="${isSaved}">
-              ${HEART_SVG}
-            </button>
-          </div>
-          <div class="card-body">
-            <div class="card-title">${item.Nama}</div>
-            <div class="card-desc">${item.Deskripsi || ''}</div>
-            <div class="card-price">${formatRupiah(item.Harga || 0)}</div>
-            <a href="${item.Link_Affiliate}" target="_blank" rel="noopener noreferrer" class="btn-buy">
-              Cek Produk ↗
-            </a>
-          </div>
-        </div>
-      `;
-    }).join('');
+    // Tiap kartu (sesuai urutan) masuk ke kolom yang paling pendek
+    itemsToShow.forEach(item => {
+      const shortest = columns.reduce((min, col) =>
+        col.offsetHeight < min.offsetHeight ? col : min, columns[0]);
+      const card = buildCard(item);
+      shortest.appendChild(card);
+      markTruncated(card); // harus sebelum kartu berikutnya diukur
+    });
+    grid.dataset.cols = cols;
   }
+
+  // Susun ulang saat jumlah kolom berubah (resize / rotasi layar)
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const grid = document.getElementById('productGrid');
+      if (grid.dataset.cols && Number(grid.dataset.cols) !== getColumnCount(grid)) renderProducts();
+      else refreshTruncation();
+    }, 200);
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshTruncation);
 
   fetchProducts();
 </script>

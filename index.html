@@ -832,7 +832,7 @@
 <!-- Floating Curved Header -->
 <header class="floating-header">
   <div class="header-top">
-    <h1>Monggo Dipilih</h1>
+    <h1>Buruan Checkout</h1>
     <button id="wishlistToggle" class="btn-wishlist-toggle" onclick="toggleWishlistFilter()">
       <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
       <span>Ditandai</span>
@@ -1278,10 +1278,21 @@
     btn.setAttribute('aria-expanded', open);
   }
 
+  const NO_IMAGE = `data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Crect width='100%25' height='100%25' fill='%23e2e8f0'/%3E%3Ctext x='50%25' y='50%25' fill='%2394a3b8' font-family='sans-serif' font-size='18' text-anchor='middle' dy='.3em'%3ENo Image%3C/text%3E%3C/svg%3E`;
+
+  // Link Google Drive (halaman pratinjau) -> link gambar langsung
+  function normalizeImageUrl(url) {
+    const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/);
+    return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1200` : url;
+  }
+
   function getImages(item) {
-    return item.Gambar
-      ? String(item.Gambar).split(',').map(url => url.trim()).filter(Boolean)
-      : ['https://via.placeholder.com/300?text=No+Image'];
+    const list = String(item.Gambar || '')
+      .split(/[,\n]+/)
+      .map(url => url.trim())
+      .filter(Boolean)
+      .map(normalizeImageUrl);
+    return list.length ? list : [NO_IMAGE];
   }
 
   function loadRatio(url) {

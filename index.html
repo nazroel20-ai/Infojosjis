@@ -51,12 +51,12 @@
 
     /* Spacer agar konten tidak tertutup floating header di HP */
     .main-content {
-      padding-top: 155px;
+      padding-top: 188px;
     }
 
     @media (min-width: 769px) {
       .main-content {
-        padding-top: 24px;
+        padding-top: 18px;
         padding-left: 460px; /* header melayang: 20px + 440px */
       }
     }
@@ -825,6 +825,24 @@
       white-space: pre-line;
       word-break: break-word;
     }
+
+    /* ===== Info jumlah produk di dalam header ===== */
+    .header-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 4px 0;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .header-meta .active-cat {
+      font-weight: 600;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   </style>
 </head>
 <body>
@@ -832,7 +850,7 @@
 <!-- Floating Curved Header -->
 <header class="floating-header">
   <div class="header-top">
-    <h1>Buruan Checkout</h1>
+    <h1>Buruan Checkout Gih</h1>
     <button id="wishlistToggle" class="btn-wishlist-toggle" onclick="toggleWishlistFilter()">
       <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
       <span>Ditandai</span>
@@ -862,6 +880,11 @@
       <span class="filter-dot"></span>
     </button>
   </div>
+
+  <div class="header-meta">
+    <span id="productCounter">Memuat produk...</span>
+    <span id="activeCategoryBadge" class="active-cat"></span>
+  </div>
 </header>
 
 <!-- Popup Filter Melayang di Samping Floating Header -->
@@ -884,12 +907,6 @@
 </div>
 
 <main class="container main-content">
-  <div class="desktop-header-offset">
-    <div class="result-info">
-      <span id="productCounter">Memuat produk...</span>
-      <span id="activeCategoryBadge" style="font-weight:600;color:var(--primary);"></span>
-    </div>
-  </div>
   <div id="productGrid" class="product-grid">
     <div class="status-msg">Mengambil data katalog...</div>
   </div>

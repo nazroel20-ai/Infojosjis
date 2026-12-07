@@ -48,7 +48,6 @@
       }
     }
 
-    .container { max-width: 1140px; margin: 0 auto; }
 
     /* Spacer agar konten tidak tertutup floating header di HP */
     .main-content {
@@ -58,12 +57,7 @@
     @media (min-width: 769px) {
       .main-content {
         padding-top: 24px;
-      }
-      .desktop-header-offset {
-        padding-left: 460px;
-        min-height: 175px;
-        display: flex;
-        align-items: flex-end;
+        padding-left: 460px; /* header melayang: 20px + 440px */
       }
     }
 
@@ -368,7 +362,6 @@
       width: 100%;
     }
 
-    .container { max-width: 1100px; margin: 0 auto; }
 
     .header-top {
       display: flex;
@@ -706,6 +699,38 @@
       .card-price { font-size: 0.95rem; }
       .carousel-btn { width: 24px; height: 24px; font-size: 0.75rem; }
     }
+
+    /* ===== Ikon hati modern (SVG) ===== */
+    .heart-icon {
+      width: 20px; height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: fill 0.2s, stroke 0.2s;
+    }
+
+    .btn-wishlist-toggle .heart-icon { width: 17px; height: 17px; color: var(--heart); }
+    .btn-wishlist-toggle.active .heart-icon { fill: var(--heart); }
+
+    .btn-bookmark {
+      color: #475569;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: transform 0.15s, color 0.2s, background 0.2s;
+    }
+    .btn-bookmark:hover { color: var(--heart); background: #fff; transform: scale(1.06); }
+    .btn-bookmark.saved { color: var(--heart); }
+    .btn-bookmark.saved .heart-icon { fill: var(--heart); }
+    .btn-bookmark.pop .heart-icon { animation: heartPop 0.4s ease; }
+
+    @keyframes heartPop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.4); }
+      100% { transform: scale(1); }
+    }
   </style>
 </head>
 <body>
@@ -713,15 +738,16 @@
 <!-- Floating Curved Header -->
 <header class="floating-header">
   <div class="header-top">
-    <h1>Etalase Pilihan</h1>
+    <h1>Silahkan Memilih</h1>
     <button id="wishlistToggle" class="btn-wishlist-toggle" onclick="toggleWishlistFilter()">
-      <span>❤️ Ditandai</span>
+      <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      <span>Ditandai</span>
       <strong id="wishlistCount">(0)</strong>
     </button>
   </div>
 
   <div class="search-wrap">
-    <span class="search-icon">🔍</span>
+    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
     <input type="text" id="searchInput" placeholder="Cari nomor (#001) atau nama barang..." oninput="resetAndFilter()">
   </div>
 
@@ -798,6 +824,8 @@
   let showOnlySaved = false;
   let currentSort = 'default';
   let selectedCategories = []; // Array kosong berarti "Semua Kategori"
+
+  const HEART_SVG = '<svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>';
 
   const formatRupiah = (angka) => {
     return new Intl.NumberFormat('id-ID', {
@@ -932,16 +960,22 @@
     resetAndFilter();
   }
 
-  function toggleBookmark(id) {
+  function toggleBookmark(id, btn) {
     const strId = String(id);
-    if (savedIds.includes(strId)) {
-      savedIds = savedIds.filter(item => item !== strId);
-    } else {
-      savedIds.push(strId);
-    }
+    const nowSaved = !savedIds.includes(strId);
+    savedIds = nowSaved ? [...savedIds, strId] : savedIds.filter(item => item !== strId);
     localStorage.setItem('affiliate_bookmarks', JSON.stringify(savedIds));
     updateWishlistCount();
-    renderProducts();
+
+    // Saat mode "Ditandai" aktif dan item dilepas, daftar harus dirender ulang
+    if (showOnlySaved && !nowSaved) { applyFilters(); return; }
+
+    if (btn) {
+      btn.classList.toggle('saved', nowSaved);
+      btn.setAttribute('aria-pressed', nowSaved);
+      btn.classList.remove('pop');
+      if (nowSaved) { void btn.offsetWidth; btn.classList.add('pop'); }
+    }
   }
 
   function updateWishlistCount() {
@@ -990,12 +1024,59 @@
   }
 
   // Navigasi Carousel Multi-Foto
-  function slideCarousel(btn, direction) {
-    const wrap = btn.closest('.card-img-wrap');
-    const track = wrap.querySelector('.carousel-track');
-    const slideWidth = track.clientWidth;
-    track.scrollBy({ left: direction * slideWidth, behavior: 'smooth' });
+  function goToSlide(track, index) {
+    track.scrollTo({ left: index * track.clientWidth, behavior: 'smooth' });
   }
+
+  function slideCarousel(btn, direction) {
+    const track = btn.closest('.card-img-wrap').querySelector('.carousel-track');
+    const total = track.children.length;
+    const current = Math.round(track.scrollLeft / track.clientWidth);
+    let next = current + direction;
+    if (next >= total) next = 0;          // mentok kanan -> kembali ke awal
+    if (next < 0) next = total - 1;       // mentok kiri  -> lompat ke terakhir
+    goToSlide(track, next);
+  }
+
+  // Geser (swipe / trackpad) saat sudah mentok juga memutar carousel
+  (function enableCarouselLoop() {
+    const grid = document.getElementById('productGrid');
+    const SWIPE_MIN = 40;
+    let startX = 0, track = null, atStart = false, atEnd = false, lastWrap = 0;
+
+    const edges = t => ({
+      start: t.scrollLeft <= 2,
+      end: t.scrollLeft + t.clientWidth >= t.scrollWidth - 2
+    });
+
+    grid.addEventListener('touchstart', e => {
+      track = e.target.closest('.carousel-track');
+      if (!track) return;
+      startX = e.touches[0].clientX;
+      ({ start: atStart, end: atEnd } = edges(track));
+    }, { passive: true });
+
+    grid.addEventListener('touchend', e => {
+      if (!track) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      if (atEnd && dx < -SWIPE_MIN) goToSlide(track, 0);
+      else if (atStart && dx > SWIPE_MIN) goToSlide(track, track.children.length - 1);
+      track = null;
+    }, { passive: true });
+
+    grid.addEventListener('wheel', e => {
+      const t = e.target.closest('.carousel-track');
+      if (!t || Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 20) return;
+      const { start, end } = edges(t);
+      const now = Date.now();
+      if ((end && e.deltaX > 0) || (start && e.deltaX < 0)) {
+        e.preventDefault();
+        if (now - lastWrap < 700) return;
+        lastWrap = now;
+        goToSlide(t, end && e.deltaX > 0 ? 0 : t.children.length - 1);
+      }
+    }, { passive: false });
+  })();
 
   function updateDots(track) {
     const wrap = track.closest('.card-img-wrap');
@@ -1072,8 +1153,8 @@
               <span class="badge-id">#${item.displayId}</span>
               <span class="badge-category">${item.Kategori || 'Umum'}</span>
             </div>
-            <button class="btn-bookmark" onclick="toggleBookmark('${item.displayId}')" title="Tandai barang">
-              ${isSaved ? '❤️' : '🤍'}
+            <button class="btn-bookmark ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${item.displayId}', this)" aria-label="Tandai barang" aria-pressed="${isSaved}">
+              ${HEART_SVG}
             </button>
           </div>
           <div class="card-body">

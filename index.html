@@ -843,6 +843,90 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    /* ===== Tombol (!) & popup info harga ===== */
+    .title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .btn-info {
+      width: 22px; height: 22px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 1.5px solid var(--primary);
+      background: #fff;
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s, color 0.2s, transform 0.15s;
+    }
+    .btn-info:hover { background: var(--primary); color: #fff; transform: scale(1.08); }
+
+    .info-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .info-modal.open { display: flex; }
+
+    .info-card {
+      position: relative;
+      width: min(100%, 380px);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 22px;
+      padding: 26px 22px 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+      text-align: center;
+      animation: infoPop 0.25s ease;
+    }
+    @keyframes infoPop {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to   { opacity: 1; transform: none; }
+    }
+    .info-emoji { font-size: 2.2rem; line-height: 1; margin-bottom: 8px; }
+    .info-card h2 { font-size: 1.1rem; color: var(--primary); margin-bottom: 12px; }
+    .info-card p { font-size: 0.85rem; color: var(--text); line-height: 1.6; margin-bottom: 10px; }
+    .info-tip {
+      background: #f0fdf4;
+      border: 1px dashed var(--primary);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      margin: 14px 0 16px;
+      text-align: left;
+    }
+    .info-ok {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 11px;
+      cursor: pointer;
+    }
+    .info-ok:hover { background: var(--primary-dark); }
+    .info-close {
+      position: absolute;
+      top: 10px; right: 14px;
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      line-height: 1;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -850,7 +934,10 @@
 <!-- Floating Curved Header -->
 <header class="floating-header">
   <div class="header-top">
-    <h1>Buruan Checkout Gih</h1>
+    <div class="title-wrap">
+      <h1>Buruan Checkout Gih!</h1>
+      <button class="btn-info" onclick="openInfo()" aria-label="Info harga" title="Info harga">!</button>
+    </div>
     <button id="wishlistToggle" class="btn-wishlist-toggle" onclick="toggleWishlistFilter()">
       <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
       <span>Ditandai</span>
@@ -903,6 +990,28 @@
   <div class="popover-footer">
     <button class="btn-popover-reset" onclick="resetCategory()">Atur Ulang</button>
     <button class="btn-popover-apply" onclick="closeFilterPopover()">Selesai</button>
+  </div>
+</div>
+
+<!-- Popup Info Harga -->
+<div id="infoModal" class="info-modal" onclick="closeInfo(event)">
+  <div class="info-card" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <button class="info-close" onclick="closeInfo(event)" aria-label="Tutup">&times;</button>
+    <div class="info-emoji">💸</div>
+    <h2 id="infoTitle">Info Harga, Biar Gak Kaget!</h2>
+    <p>
+      Harga yang tertera di sini adalah harga <strong>saat barang ini dipajang di etalase</strong>.
+      Harga di toko bisa naik-turun kayak mood, jadi mungkin sekarang sudah beda.
+    </p>
+    <p>
+      Mau tahu harga yang paling pas dan terkini? Klik tombol <strong>Cek Produk</strong>,
+      nanti langsung diantar ke halaman checkout-nya.
+    </p>
+    <div class="info-tip">
+      <strong>Tips jitu:</strong> belanja pas <strong>tanggal kembar</strong> (1.1, 2.2, 3.3, dan seterusnya).
+      Biasanya banyak diskon, dompet ikut senyum. 😄
+    </div>
+    <button class="info-ok" onclick="closeInfo(event)">Siap, paham!</button>
   </div>
 </div>
 
@@ -1446,6 +1555,20 @@
     }, 200);
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshTruncation);
+
+  // Popup info harga
+  function openInfo() {
+    document.getElementById('infoModal').classList.add('open');
+  }
+
+  function closeInfo(e) {
+    if (e && e.target && !(e.target.id === 'infoModal' || e.target.closest('.info-close, .info-ok'))) return;
+    document.getElementById('infoModal').classList.remove('open');
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('infoModal').classList.remove('open');
+  });
 
   fetchProducts();
 </script>

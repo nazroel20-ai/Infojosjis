@@ -877,6 +877,24 @@
       }
     }
 
+    /* ===== Info jumlah produk di dalam header ===== */
+    .header-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 4px 0;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .header-meta .active-cat {
+      font-weight: 600;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     /* ===== Popup info harga ===== */
     .info-modal {
       position: fixed;
@@ -1462,6 +1480,101 @@
     if (e && e.target && !(e.target.id === 'descModal' || e.target.closest('.info-close'))) return;
     document.getElementById('descModal').classList.remove('open');
   }
+
+  const NO_IMAGE = `data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Crect width='100%25' height='100%25' fill='%23e2e8f0'/%3E%3Ctext x='50%25' y='50%25' fill='%2394a3b8' font-family='sans-serif' font-size='18' text-anchor='middle' dy='.3em'%3ENo Image%3C/text%3E%3C/svg%3E`;
+
+  // Link Google Drive (halaman pratinjau) -> link gambar langsung
+  function normalizeImageUrl(url) {
+    const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/);
+    return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1200` : url;
+  }
+
+  function getImages(item) {
+    const list = String(item.Gambar || '')
+      .split(/[,\n]+/)
+      .map(url => url.trim())
+      .filter(Boolean)
+      .map(normalizeImageUrl);
+    return list.length ? list : [NO_IMAGE];
+  }
+
+  function buildCard(item) {
+    const isSaved = savedIds.includes(String(item.displayId));
+    const images = getImages(item);
+    const hasMultipleImages = images.length > 1;
+
+    const imagesHtml = images.map(imgUrl => `
+      <img src="${imgUrl}" alt="${item.Nama}" loading="lazy" onclick="openLightbox(this)">
+    `).join('');
+
+    const controlsHtml = hasMultipleImages ? `
+      <button class="carousel-btn prev" onclick="slideCarousel(this, -1)" aria-label="Foto sebelumnya">&#10094;</button>
+      <button class="carousel-btn next" onclick="slideCarousel(this, 1)" aria-label="Foto berikutnya">&#10095;</button>
+      <div class="carousel-dots">
+        ${images.map((_, i) => `<span class="dot ${i === 0 ? 'active' : ''}"></span>`).join('')}
+      </div>
+    ` : '';
+
+    const cats = getCategories(item);
+    const catLabel = (cats[0] || 'Umum') + (cats.length > 1 ? ' +' + (cats.length - 1) : '');
+
+    const tpl = document.createElement('template');
+    tpl.innerHTML = `
+      <div class="card">
+        <div class="card-img-wrap">
+          <div class="carousel-track" onscroll="updateDots(this)">
+            ${imagesHtml}
+          </div>
+          ${controlsHtml}
+          <div class="badge-group">
+            <span class="badge-id">#${item.displayId}</span>
+            <span class="badge-category" title="${cats.join(', ')}">${catLabel}</span>
+          </div>
+          <button class="btn-bookmark ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${item.displayId}', this)" aria-label="Tandai barang" aria-pressed="${isSaved}">
+            ${HEART_SVG}
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="card-title">${item.Nama}</div>
+          <div class="card-desc">${item.Deskripsi || ''}</div>
+          <button class="desc-toggle" onclick="openDesc(this)" aria-haspopup="dialog">Selengkapnya</button>
+          <div class="card-price">${formatRupiah(item.Harga || 0)}</div>
+          <a href="${item.Link_Affiliate}" target="_blank" rel="noopener noreferrer" class="btn-buy">
+            Cek Produk ↗
+          </a>
+        </div>
+      </div>`;
+    return tpl.content.firstElementChild;
+  }
+
+  function renderProducts() {
+    const grid = document.getElementById('productGrid');
+    const counter = document.getElementById('productCounter');
+    const loadMoreWrap = document.getElementById('loadMoreWrap');
+
+    if (currentFiltered.length === 0) {
+      grid.innerHTML = `<div class="status-msg">Tidak ada produk yang sesuai dengan filter Anda.</div>`;
+      counter.textContent = `Menampilkan 0 produk`;
+      loadMoreWrap.style.display = 'none';
+      return;
+    }
+
+    const itemsToShow = currentFiltered.slice(0, visibleCount);
+    counter.textContent = `Menampilkan ${itemsToShow.length} dari ${currentFiltered.length} produk`;
+    loadMoreWrap.style.display = visibleCount < currentFiltered.length ? 'block' : 'none';
+
+    grid.innerHTML = '';
+    itemsToShow.forEach(item => grid.appendChild(buildCard(item)));
+    refreshTruncation();
+  }
+
+  // Cek ulang tombol "Selengkapnya" saat ukuran layar / font berubah
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(refreshTruncation, 200);
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshTruncation);
 
   // Popup info harga
   function openInfo() {

@@ -832,7 +832,7 @@
 <!-- Floating Curved Header -->
 <header class="floating-header">
   <div class="header-top">
-    <h1>Monggo Dipilih Bolo</h1>
+    <h1>Monggo Dipilih</h1>
     <button id="wishlistToggle" class="btn-wishlist-toggle" onclick="toggleWishlistFilter()">
       <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
       <span>Ditandai</span>
@@ -962,9 +962,14 @@
     }
   }
 
+  // Satu produk boleh punya beberapa kategori, dipisah koma / titik koma / garis tegak
+  function getCategories(item) {
+    return String(item.Kategori || '').split(/[,;|]/).map(c => c.trim()).filter(Boolean);
+  }
+
   function populateCategories() {
     const container = document.getElementById('categoryChips');
-    const categories = [...new Set(allProducts.map(p => p.Kategori).filter(Boolean))];
+    const categories = [...new Set(allProducts.flatMap(getCategories))];
     categories.forEach(cat => {
       const btn = document.createElement('button');
       btn.className = 'cat-chip';
@@ -1110,7 +1115,7 @@
         String(item.displayId).toLowerCase().includes(keyword) ||
         String(item.Nama).toLowerCase().includes(keyword) || 
         String(item.Deskripsi).toLowerCase().includes(keyword);
-      const matchCat = selectedCategories.length === 0 || selectedCategories.includes(item.Kategori);
+      const matchCat = selectedCategories.length === 0 || getCategories(item).some(c => selectedCategories.includes(c));
       const matchSaved = !showOnlySaved || savedIds.includes(String(item.displayId));
       return matchSearch && matchCat && matchSaved;
     });
@@ -1337,7 +1342,7 @@
           ${controlsHtml}
           <div class="badge-group">
             <span class="badge-id">#${item.displayId}</span>
-            <span class="badge-category">${item.Kategori || 'Umum'}</span>
+            <span class="badge-category" title="${getCategories(item).join(', ')}">${getCategories(item)[0] || 'Umum'}${getCategories(item).length > 1 ? ' +' + (getCategories(item).length - 1) : ''}</span>
           </div>
           <button class="btn-bookmark ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${item.displayId}', this)" aria-label="Tandai barang" aria-pressed="${isSaved}">
             ${HEART_SVG}

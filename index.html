@@ -785,98 +785,6 @@
     }
     .desc-toggle:hover { text-decoration: underline; }
     .card.has-more .desc-toggle { display: inline-block; }
-    .card.expanded .card-desc {
-      display: block;
-      -webkit-line-clamp: unset;
-      overflow: visible;
-      white-space: pre-line;
-      word-break: break-word;
-    }
-
-    /* ===== Info jumlah produk di dalam header ===== */
-    .header-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 4px 0;
-      font-size: 0.74rem;
-      color: var(--text-muted);
-    }
-    .header-meta .active-cat {
-      font-weight: 600;
-      color: var(--primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* ===== Popup info harga ===== */
-    .info-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 500;
-      background: rgba(15, 23, 42, 0.5);
-      backdrop-filter: blur(3px);
-      -webkit-backdrop-filter: blur(3px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .info-modal.open { display: flex; }
-
-    .info-card {
-      position: relative;
-      width: min(100%, 380px);
-      max-height: 90vh;
-      overflow-y: auto;
-      background: #fff;
-      border-radius: 22px;
-      padding: 26px 22px 20px;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
-      text-align: center;
-      animation: infoPop 0.25s ease;
-    }
-    @keyframes infoPop {
-      from { opacity: 0; transform: translateY(12px) scale(0.96); }
-      to   { opacity: 1; transform: none; }
-    }
-    .info-emoji { font-size: 2.2rem; line-height: 1; margin-bottom: 8px; }
-    .info-card h2 { font-size: 1.1rem; color: var(--primary); margin-bottom: 12px; }
-    .info-card p { font-size: 0.85rem; color: var(--text); line-height: 1.6; margin-bottom: 10px; }
-    .info-tip {
-      background: #f0fdf4;
-      border: 1px dashed var(--primary);
-      border-radius: 14px;
-      padding: 10px 12px;
-      font-size: 0.82rem;
-      line-height: 1.55;
-      margin: 14px 0 16px;
-      text-align: left;
-    }
-    .info-ok {
-      width: 100%;
-      border: none;
-      border-radius: 12px;
-      background: var(--primary);
-      color: #fff;
-      font-weight: 600;
-      font-size: 0.9rem;
-      padding: 11px;
-      cursor: pointer;
-    }
-    .info-ok:hover { background: var(--primary-dark); }
-    .info-close {
-      position: absolute;
-      top: 10px; right: 14px;
-      background: none;
-      border: none;
-      font-size: 1.5rem;
-      line-height: 1;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
 
     /* ===== Tombol mengambang ===== */
     body { padding-bottom: 110px; }
@@ -968,6 +876,98 @@
         width: 320px;
       }
     }
+
+    /* ===== Popup info harga ===== */
+    .info-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .info-modal.open { display: flex; }
+
+    .info-card {
+      position: relative;
+      width: min(100%, 380px);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 22px;
+      padding: 26px 22px 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+      text-align: center;
+      animation: infoPop 0.25s ease;
+    }
+    @keyframes infoPop {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to   { opacity: 1; transform: none; }
+    }
+    .info-emoji { font-size: 2.2rem; line-height: 1; margin-bottom: 8px; }
+    .info-card h2 { font-size: 1.1rem; color: var(--primary); margin-bottom: 12px; }
+    .info-card p { font-size: 0.85rem; color: var(--text); line-height: 1.6; margin-bottom: 10px; }
+    .info-tip {
+      background: #f0fdf4;
+      border: 1px dashed var(--primary);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      margin: 14px 0 16px;
+      text-align: left;
+    }
+    .info-ok {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 11px;
+      cursor: pointer;
+    }
+    .info-ok:hover { background: var(--primary-dark); }
+    .info-close {
+      position: absolute;
+      top: 10px; right: 14px;
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      line-height: 1;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    /* ===== Popup deskripsi lengkap ===== */
+    .desc-card {
+      width: min(100%, 460px);
+      max-height: 85vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      padding: 22px 20px 18px;
+    }
+    .desc-card h2 { font-size: 1.05rem; margin-bottom: 4px; padding-right: 26px; }
+    .desc-price { font-size: 1rem; font-weight: 700; color: var(--primary); }
+    .desc-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      margin: 12px 0 16px;
+      padding-right: 4px;
+      font-size: 0.85rem;
+      line-height: 1.65;
+      color: var(--text);
+      white-space: pre-line;
+      word-break: break-word;
+    }
   </style>
 </head>
 <body>
@@ -1033,6 +1033,17 @@
     <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
     <span id="wishlistCount" class="fab-badge" hidden>0</span>
   </button>
+</div>
+
+<!-- Popup Deskripsi Lengkap -->
+<div id="descModal" class="info-modal" onclick="closeDesc(event)">
+  <div class="info-card desc-card" role="dialog" aria-modal="true" aria-labelledby="descTitle">
+    <button class="info-close" onclick="closeDesc(event)" aria-label="Tutup">&times;</button>
+    <h2 id="descTitle"></h2>
+    <div id="descPrice" class="desc-price"></div>
+    <div id="descBody" class="desc-body"></div>
+    <a id="descBuy" class="btn-buy" target="_blank" rel="noopener noreferrer">Cek Produk ↗</a>
+  </div>
 </div>
 
 <!-- Popup Info Harga -->
@@ -1428,7 +1439,7 @@
   // Deskripsi lengkap: tombol muncul hanya jika teks terpotong
   function markTruncated(card) {
     const desc = card.querySelector('.card-desc');
-    if (!desc || card.classList.contains('expanded')) return;
+    if (!desc) return;
     card.classList.toggle('has-more', desc.scrollHeight > desc.clientHeight + 1);
   }
 
@@ -1436,104 +1447,21 @@
     document.querySelectorAll('.card').forEach(markTruncated);
   }
 
-  function toggleDesc(btn) {
+  function openDesc(btn) {
     const card = btn.closest('.card');
-    const open = card.classList.toggle('expanded');
-    btn.textContent = open ? 'Tutup' : 'Selengkapnya';
-    btn.setAttribute('aria-expanded', open);
+    document.getElementById('descTitle').textContent = card.querySelector('.card-title').textContent.trim();
+    document.getElementById('descPrice').textContent = card.querySelector('.card-price').textContent.trim();
+    const body = document.getElementById('descBody');
+    body.textContent = card.querySelector('.card-desc').textContent.trim();
+    body.scrollTop = 0;
+    document.getElementById('descBuy').href = card.querySelector('.btn-buy').href;
+    document.getElementById('descModal').classList.add('open');
   }
 
-  const NO_IMAGE = `data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Crect width='100%25' height='100%25' fill='%23e2e8f0'/%3E%3Ctext x='50%25' y='50%25' fill='%2394a3b8' font-family='sans-serif' font-size='18' text-anchor='middle' dy='.3em'%3ENo Image%3C/text%3E%3C/svg%3E`;
-
-  // Link Google Drive (halaman pratinjau) -> link gambar langsung
-  function normalizeImageUrl(url) {
-    const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/);
-    return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1200` : url;
+  function closeDesc(e) {
+    if (e && e.target && !(e.target.id === 'descModal' || e.target.closest('.info-close'))) return;
+    document.getElementById('descModal').classList.remove('open');
   }
-
-  function getImages(item) {
-    const list = String(item.Gambar || '')
-      .split(/[,\n]+/)
-      .map(url => url.trim())
-      .filter(Boolean)
-      .map(normalizeImageUrl);
-    return list.length ? list : [NO_IMAGE];
-  }
-
-  function buildCard(item) {
-    const isSaved = savedIds.includes(String(item.displayId));
-    const images = getImages(item);
-    const hasMultipleImages = images.length > 1;
-
-    const imagesHtml = images.map(imgUrl => `
-      <img src="${imgUrl}" alt="${item.Nama}" loading="lazy" onclick="openLightbox(this)">
-    `).join('');
-
-    const controlsHtml = hasMultipleImages ? `
-      <button class="carousel-btn prev" onclick="slideCarousel(this, -1)" aria-label="Foto sebelumnya">&#10094;</button>
-      <button class="carousel-btn next" onclick="slideCarousel(this, 1)" aria-label="Foto berikutnya">&#10095;</button>
-      <div class="carousel-dots">
-        ${images.map((_, i) => `<span class="dot ${i === 0 ? 'active' : ''}"></span>`).join('')}
-      </div>
-    ` : '';
-
-    const tpl = document.createElement('template');
-    tpl.innerHTML = `
-      <div class="card">
-        <div class="card-img-wrap">
-          <div class="carousel-track" onscroll="updateDots(this)">
-            ${imagesHtml}
-          </div>
-          ${controlsHtml}
-          <div class="badge-group">
-            <span class="badge-id">#${item.displayId}</span>
-            <span class="badge-category" title="${getCategories(item).join(', ')}">${getCategories(item)[0] || 'Umum'}${getCategories(item).length > 1 ? ' +' + (getCategories(item).length - 1) : ''}</span>
-          </div>
-          <button class="btn-bookmark ${isSaved ? 'saved' : ''}" onclick="toggleBookmark('${item.displayId}', this)" aria-label="Tandai barang" aria-pressed="${isSaved}">
-            ${HEART_SVG}
-          </button>
-        </div>
-        <div class="card-body">
-          <div class="card-title">${item.Nama}</div>
-          <div class="card-desc">${item.Deskripsi || ''}</div>
-          <button class="desc-toggle" onclick="toggleDesc(this)" aria-expanded="false">Selengkapnya</button>
-          <div class="card-price">${formatRupiah(item.Harga || 0)}</div>
-          <a href="${item.Link_Affiliate}" target="_blank" rel="noopener noreferrer" class="btn-buy">
-            Cek Produk ↗
-          </a>
-        </div>
-      </div>`;
-    return tpl.content.firstElementChild;
-  }
-
-  function renderProducts() {
-    const grid = document.getElementById('productGrid');
-    const counter = document.getElementById('productCounter');
-    const loadMoreWrap = document.getElementById('loadMoreWrap');
-
-    if (currentFiltered.length === 0) {
-      grid.innerHTML = `<div class="status-msg">Tidak ada produk yang sesuai dengan filter Anda.</div>`;
-      counter.textContent = `Menampilkan 0 produk`;
-      loadMoreWrap.style.display = 'none';
-      return;
-    }
-
-    const itemsToShow = currentFiltered.slice(0, visibleCount);
-    counter.textContent = `Menampilkan ${itemsToShow.length} dari ${currentFiltered.length} produk`;
-    loadMoreWrap.style.display = visibleCount < currentFiltered.length ? 'block' : 'none';
-
-    grid.innerHTML = '';
-    itemsToShow.forEach(item => grid.appendChild(buildCard(item)));
-    refreshTruncation();
-  }
-
-  // Cek ulang tombol "Selengkapnya" saat ukuran layar berubah
-  let resizeTimer;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(refreshTruncation, 200);
-  });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshTruncation);
 
   // Popup info harga
   function openInfo() {
@@ -1546,7 +1474,10 @@
   }
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') document.getElementById('infoModal').classList.remove('open');
+    if (e.key === 'Escape') {
+      document.getElementById('infoModal').classList.remove('open');
+      document.getElementById('descModal').classList.remove('open');
+    }
   });
 
   fetchProducts();

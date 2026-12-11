@@ -600,28 +600,13 @@
 
     .btn-buy:hover { background: var(--primary-dark); }
 
-    /* Pagination / Load More */
-    .load-more-wrap {
+    /* Scroll tanpa batas */
+    .scroll-sentinel { height: 1px; }
+    .end-message {
       text-align: center;
-      margin-top: 32px;
-      padding: 0 20px;
-    }
-
-    .btn-load-more {
-      background: #fff;
-      border: 1.5px solid var(--primary);
-      color: var(--primary);
-      padding: 11px 28px;
-      border-radius: 25px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-
-    .btn-load-more:hover {
-      background: var(--primary);
-      color: #fff;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      padding: 28px 20px 0;
     }
 
     /* Lightbox Modal untuk Perbesar Foto */
@@ -1090,9 +1075,8 @@
   <div id="productGrid" class="product-grid">
     <div class="status-msg">Mengambil data katalog...</div>
   </div>
-  <div id="loadMoreWrap" class="load-more-wrap" style="display: none;">
-    <button class="btn-load-more" onclick="loadMore()">Muat Lebih Banyak</button>
-  </div>
+  <div id="scrollSentinel" class="scroll-sentinel"></div>
+  <div id="endMessage" class="end-message" style="display: none;">Sudah sampai ujung etalase ✨</div>
 </main>
 
 <!-- Lightbox Preview Gambar -->
@@ -1109,9 +1093,9 @@
   const API_URL = "https://script.google.com/macros/s/AKfycbz-hp3-D2hqyMj-7uacxO72gPSwl_oMZWhoI71H_nssIqjqcTT3nqtJwUoM4JafIKwViA/exec?token=RAHASIA_KATALOG_2026";
 
   // Pengaturan Pagination
-  const ITEMS_PER_PAGE = 12;
+  const BATCH_SIZE = 24; // jumlah kartu yang ditambahkan setiap kali mendekati dasar halaman
 
-  let visibleCount = ITEMS_PER_PAGE;
+  let renderedCount = 0;
 
   let allProducts = [];
   let currentFiltered = [];
@@ -1268,7 +1252,17 @@
     updateWishlistCount();
 
     // Saat mode "Ditandai" aktif dan item dilepas, daftar harus dirender ulang
-    if (showOnlySaved && !nowSaved) { applyFilters(); return; }
+    if (showOnlySaved && !nowSaved) {
+      const card = btn && btn.closest('.card');
+      if (!card) { applyFilters(); return; }
+      currentFiltered = currentFiltered.filter(i => String(i.displayId) !== strId);
+      card.remove();
+      renderedCount = Math.max(0, renderedCount - 1);
+      if (currentFiltered.length === 0) { renderProducts(); return; }
+      document.getElementById('productCounter').textContent = `Menampilkan ${currentFiltered.length} produk`;
+      fillViewport();
+      return;
+    }
 
     if (btn) {
       btn.classList.toggle('saved', nowSaved);
@@ -1292,13 +1286,8 @@
   }
 
   function resetAndFilter() {
-    visibleCount = ITEMS_PER_PAGE;
+    window.scrollTo({ top: 0 });
     applyFilters();
-  }
-
-  function loadMore() {
-    visibleCount += ITEMS_PER_PAGE;
-    renderProducts();
   }
 
   function applyFilters() {
@@ -1547,25 +1536,56 @@
     return tpl.content.firstElementChild;
   }
 
+  const HAS_IO = 'IntersectionObserver' in window;
+
+  // Menambahkan satu "gelombang" kartu ke dasar grid
+  function appendBatch() {
+    const grid = document.getElementById('productGrid');
+    const next = currentFiltered.slice(renderedCount, renderedCount + BATCH_SIZE);
+    if (!next.length) return;
+    const cards = next.map(buildCard);
+    const frag = document.createDocumentFragment();
+    cards.forEach(c => frag.appendChild(c));
+    grid.appendChild(frag);
+    renderedCount += next.length;
+    cards.forEach(markTruncated);
+  }
+
+  // Terus menambah kartu selama dasar halaman sudah dekat dengan layar
+  function fillViewport() {
+    const sentinel = document.getElementById('scrollSentinel');
+    const margin = HAS_IO ? 800 : Infinity;
+    let guard = 0;
+    while (renderedCount < currentFiltered.length && guard++ < 50 &&
+           sentinel.getBoundingClientRect().top < window.innerHeight + margin) {
+      appendBatch();
+    }
+    document.getElementById('endMessage').style.display =
+      currentFiltered.length > 0 && renderedCount >= currentFiltered.length ? 'block' : 'none';
+  }
+
   function renderProducts() {
     const grid = document.getElementById('productGrid');
     const counter = document.getElementById('productCounter');
-    const loadMoreWrap = document.getElementById('loadMoreWrap');
+
+    renderedCount = 0;
+    grid.innerHTML = '';
 
     if (currentFiltered.length === 0) {
       grid.innerHTML = `<div class="status-msg">Tidak ada produk yang sesuai dengan filter Anda.</div>`;
       counter.textContent = `Menampilkan 0 produk`;
-      loadMoreWrap.style.display = 'none';
+      document.getElementById('endMessage').style.display = 'none';
       return;
     }
 
-    const itemsToShow = currentFiltered.slice(0, visibleCount);
-    counter.textContent = `Menampilkan ${itemsToShow.length} dari ${currentFiltered.length} produk`;
-    loadMoreWrap.style.display = visibleCount < currentFiltered.length ? 'block' : 'none';
+    counter.textContent = `Menampilkan ${currentFiltered.length} produk`;
+    fillViewport();
+  }
 
-    grid.innerHTML = '';
-    itemsToShow.forEach(item => grid.appendChild(buildCard(item)));
-    refreshTruncation();
+  if (HAS_IO) {
+    new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) fillViewport();
+    }, { rootMargin: '800px 0px' }).observe(document.getElementById('scrollSentinel'));
   }
 
   // Cek ulang tombol "Selengkapnya" saat ukuran layar / font berubah
